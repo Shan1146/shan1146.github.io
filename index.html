@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Falling Bestie Words</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500&display=swap');
+    html, body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const words = [ 
+  "Ingat ka palagi 🌞", "Kind soul 💖", "Lifelong bestie 🫶", "Favorite person 🌸", "Joy bringer 💫",
+  "Safe space 🛡️", "True friend 🌈", "Forever buddy 🧸", "Partner in crime 🎭", "My comfort 🌷",
+  "Happiness giver 😄", "Giggle mate 🤭", "Daymaker ☀️", "Caring heart 💗", "Pure soul ✨",
+  "My rock 🪨", "gandang kausap  💡", "Loyal one 🤍", "Warm hug 🫂", "My person 🌟",
+  "Trusty pal 🔒", "Best blessing 🙏", "The best ka Lhianne🚲", "Very helpful ka lhianne 🐻", "Angel on earth 👼"
+];
+
+
+  // Rotation setup
+  let rotateX = 0, rotateY = 0;
+  let targetRotateX = 0, targetRotateY = 0;
+  let offsetX = 0, offsetY = 0;
+  let dragging = false, rightDragging = false;
+  let lastX = 0, lastY = 0;
+
+  // Mouse drag control
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button === 0) dragging = true;
+    else if (e.button === 2) rightDragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (dragging) {
+      targetRotateY += dx * 0.005;
+      targetRotateX += dy * 0.005;
+    } else if (rightDragging) {
+      offsetX += dx;
+      offsetY += dy;
+    }
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  canvas.addEventListener("mouseup", () => { dragging = rightDragging = false; });
+  canvas.addEventListener("mouseleave", () => { dragging = rightDragging = false; });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  // Color transition
+  const color1 = [255, 192, 203]; // pink
+  const color2 = [255, 255, 255]; // white
+  let currentColor = 0;
+  let transitionStart = Date.now();
+  const transitionDuration = 10000;
+
+  function getInterpolatedColor(t) {
+    const c1 = currentColor === 0 ? color1 : color2;
+    const c2 = currentColor === 0 ? color2 : color1;
+    return c1.map((start, i) => Math.floor(start + (c2[i] - start) * t));
+  }
+
+  setInterval(() => {
+    currentColor = 1 - currentColor;
+    transitionStart = Date.now();
+  }, transitionDuration);
+
+  class Word {
+    constructor() {
+      this.reset();
+    }
+
+    reset() {
+      this.text = words[Math.floor(Math.random() * words.length)];
+      this.x = (Math.random() - 0.5) * 3000;
+      this.y = Math.random() * -canvas.height;
+      this.z = (Math.random() - 0.5) * 1500;
+      this.speed = 0.5 + Math.random() * 1.5;
+      this.size = 24 + Math.random() * 26;
+    }
+
+    update() {
+      this.y += this.speed;
+      if (this.y > canvas.height * 1.2) this.reset();
+    }
+
+    draw() {
+      const radX = rotateX;
+      const radY = rotateY;
+      let x3d = this.x, y3d = this.y, z3d = this.z;
+
+      // Rotate Y
+      let tempX = x3d * Math.cos(radY) - z3d * Math.sin(radY);
+      let tempZ = x3d * Math.sin(radY) + z3d * Math.cos(radY);
+      x3d = tempX;
+      z3d = tempZ;
+
+      // Rotate X
+      let tempY = y3d * Math.cos(radX) - z3d * Math.sin(radX);
+      tempZ = y3d * Math.sin(radX) + z3d * Math.cos(radX);
+      y3d = tempY;
+      z3d = tempZ;
+
+      const perspective = 500 / (500 + z3d);
+      const x2d = x3d * perspective + canvas.width / 2 + offsetX;
+      const y2d = y3d * perspective + canvas.height / 2 + offsetY;
+
+      const t = (Date.now() - transitionStart) / transitionDuration;
+      const interpolatedColor = getInterpolatedColor(t > 1 ? 1 : t);
+      const color = `rgb(${interpolatedColor.join(",")})`;
+
+      ctx.save();
+      ctx.font = `${this.size * perspective}px Poppins`;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillText(this.text, x2d, y2d);
+      ctx.restore();
+    }
+  }
+
+  const fallingWords = Array.from({ length: 200 }, () => new Word());
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    rotateX += (targetRotateX - rotateX) * 0.1;
+    rotateY += (targetRotateY - rotateY) * 0.1;
+    fallingWords.forEach(word => {
+      word.update();
+      word.draw();
+    });
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+</script>
+</body>
+</html>
